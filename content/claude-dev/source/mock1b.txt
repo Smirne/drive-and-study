@@ -14,8 +14,8 @@ The answers are C and D. Their steps depend on what's found along the way. The o
 Question 2.
 Topic: cd-agents
 A team wrote its own agent loop on the Messages API. It now needs file and shell tools, permission controls, resumable sessions and subagents. What's the most effective next step?
-A. Add an MCP server for each missing capability
-B. Adopt a graph orchestration framework
+A. Add an MCP server for each missing capability, and keep the custom loop to call them, adding sessions and permissions later
+B. Adopt a graph orchestration framework, and model the file, shell and permission steps as nodes in the graph
 C. Write the missing features into the custom loop one by one, reusing the existing code
 D. Adopt the Claude Agent SDK, which provides file and shell tools, permissions, sessions and subagents out of the box
 [THINK]
@@ -35,7 +35,7 @@ Question 4.
 Topic: cd-agents
 A coding agent sometimes declares a task complete without running the tests, despite a system prompt instruction to always run them. What gives a guarantee?
 A. Repeat the instruction at the end of every user message, so it's always the most recent text
-B. Raise the effort level to maximum
+B. Raise the effort level to maximum, so that the agent plans the whole task, including the test run, before starting
 C. A hook on the stop event that blocks the agent from completing until the full test suite has run and passed
 D. A larger model that follows instructions better, combined with a reminder in every user message
 [THINK]
@@ -87,8 +87,8 @@ Topic: cd-agents
 A customer service agent must never issue refunds above five hundred euros without a supervisor's approval. Which design enforces this?
 A. A system prompt rule with an example of a refund above the threshold being escalated
 B. A pre tool use hook or permission callback on the refund tool that requires a supervisor's approval above the threshold
-C. A lower effort level for refund requests
-D. An evaluation run once a month
+C. A lower effort level and temperature for refund requests, so the agent follows the escalation rule more consistently
+D. A monthly evaluation run that checks the refund decisions against the threshold rule, with the results sent to supervisors
 [THINK]
 The answer is B. A deterministic check on the tool call enforces the rule every time.
 
@@ -105,10 +105,10 @@ The answer is C. Sessions start with fresh context, so state must be saved and r
 Question 11.
 Topic: cd-code
 A team's Claude Code pre tool use hook, which blocks writes to the migrations folder, is defined in one developer's settings dot local dot json. Other developers' sessions don't enforce it. What should they do?
-A. Copy the rule into CLAUDE dot M D
+A. Copy the rule into CLAUDE dot M D, and repeat it in the project's README so that every developer sees it on checkout
 B. Ask each developer to install the hook manually in their own user settings file
 C. Move the hook to the committed dot claude slash settings dot json, or to managed settings for the whole organization
-D. Enforce it only in CI
+D. Enforce it only in CI, with a job that fails the pipeline whenever a commit changes a file in the migrations folder
 [THINK]
 The answer is C. The local settings file is personal and not committed. CLAUDE dot M D is guidance, not enforcement, and CI doesn't cover local sessions.
 
@@ -201,7 +201,7 @@ A developer wants to run Claude Code with bypass permissions to avoid prompts du
 A. Whenever the developer is watching the terminal
 B. Only inside an isolated container or virtual machine, with no access to production systems, credentials or sensitive data
 C. Whenever CLAUDE dot M D clearly forbids destructive commands and pushes to the main branch
-D. Never, under any condition
+D. Never, because bypass permissions mode is disabled by default and can't be enabled from the command line at all
 [THINK]
 The answer is B. Bypass permissions offers no protection against prompt injection or mistakes, so isolation is required.
 
@@ -299,9 +299,9 @@ The answer is B. The docs recommend telling the model about compaction so it doe
 Question 30.
 Topic: cd-prompt
 A team wants Claude to answer support questions only from its knowledge base, and to make answers auditable. Which approach fits best?
-A. Ask for answers in capital letters
+A. Ask for answers to start with the title of the article used, so that support staff can check the source manually
 B. Provide the articles as documents with citations enabled, and define a not-found answer for questions the articles don't cover
-C. Raise the temperature for variety
+C. Fine-tune the model on the knowledge base articles, so that it answers from them without the articles in the prompt
 D. Rely on the model's training data, which already covers most common support questions
 [THINK]
 The answer is B. Citations tie claims to source passages, and an explicit not-found answer prevents guessing.

@@ -23,10 +23,10 @@ The answer is A. Routing lets each path use its own optimized prompt, and can se
 Question 3.
 Topic: cd-agents
 In which pattern does a central model break a task into subtasks that aren't known in advance, delegate them, and combine the results?
-A. Sectioning
-B. Orchestrator-workers
-C. Prompt chaining
-D. Routing
+A. Sectioning, which splits a task into fixed parts that run in parallel
+B. Orchestrator-workers, where a central model plans and delegates subtasks
+C. Prompt chaining, a fixed sequence of calls that each feed the next
+D. Routing, which classifies the input and sends it to a specialized prompt
 [THINK]
 The answer is B. Unlike sectioning, the subtasks are decided dynamically by the orchestrator.
 
@@ -103,9 +103,9 @@ The answer is C. A skill packages know-how and procedures, and its body loads on
 Question 11.
 Topic: cd-code
 Several CLAUDE dot M D files apply to the same session. How are they combined?
-A. The user file overrides the project file
+A. The user file overrides the project file wherever both give instructions on the same topic
 B. They're concatenated, and the files closer to the working directory are read last
-C. Only the closest file is loaded
+C. Only the file closest to the working directory is loaded, and the others are ignored for the session
 D. The managed file is loaded only if the user and project files are missing
 [THINK]
 The answer is B. All applicable files are loaded together. They add to each other rather than override.
@@ -154,9 +154,9 @@ Question 16.
 Topic: cd-security
 An agent read a web page with hidden instructions, then emailed internal data to an outside address. Which fix gives a guarantee?
 A. A clear sentence in the system prompt forbidding outbound email
-B. A larger model that's harder to fool
+B. A larger model that's harder to fool, combined with a warning about hidden instructions in the system prompt
 C. A deterministic gate on the email tool, with an allowed list of recipients, enforced outside the model
-D. Lower temperature on every request
+D. A lower temperature on every request, so that the agent follows its system prompt more consistently
 [THINK]
 The answer is C. A hook or approval step enforces the rule regardless of what the model decides. Combine it with least privilege.
 
@@ -173,10 +173,10 @@ The answer is A. Untrusted content belongs in tool results, and the system promp
 Question 18.
 Topic: cd-security
 What's the difference between a direct jailbreak and indirect prompt injection?
-A. A jailbreak needs tools to work, while injection only affects plain chat applications
+A. A jailbreak needs tools to work, while injection only affects plain chat applications that have no tools connected to them at all
 B. In a jailbreak the user is the attacker; in injection, the instructions hide in content the model reads, like pages or tool results
-C. There's no difference
-D. Injection only affects image inputs
+C. There's no real difference: both are attempts to override the system prompt, so the same defenses stop both of them
+D. Injection only affects image inputs, while a jailbreak can come through any text the user types into the chat
 [THINK]
 The answer is B. Indirect injection arrives through documents, web pages, emails or tool results, while the user may be fully trusted.
 
@@ -193,10 +193,10 @@ The answer is C. Applications use workspace-scoped keys, separate per environmen
 Question 20.
 Topic: cd-security
 Which Claude Code permission mode should only be used inside isolated containers or virtual machines?
-A. Plan
-B. Accept edits
-C. Default
-D. Bypass permissions
+A. Plan mode, which only reads files and proposes a plan
+B. Accept edits mode, which applies file changes without asking
+C. Default mode, which asks before each tool use
+D. Bypass permissions mode, which skips every permission check
 [THINK]
 The answer is D. Bypass permissions runs everything without asking, and offers no protection against prompt injection.
 
@@ -204,9 +204,9 @@ Question 21.
 Topic: cd-eval
 Which grading method is fastest and most reliable, but can't judge nuance?
 A. Code-based grading
-B. Human grading
-C. An LLM judge
-D. User surveys
+B. Human expert grading
+C. Grading by an LLM judge
+D. User satisfaction surveys
 [THINK]
 The answer is A. Code-based checks are cheap and deterministic. Use an LLM judge or humans for nuanced qualities.
 
@@ -225,8 +225,8 @@ Topic: cd-eval
 An assistant faithfully reported product stock from a cache that was hours out of date. Where's the failure?
 A. In the model's reasoning, so switch to a model that's better at inventory questions
 B. In the integration layer, so fix data freshness and include a last-updated timestamp in the tool result
-C. In the prompt, so add more examples
-D. In the temperature setting
+C. In the prompt, so add examples showing the assistant warning that stock levels might not be exact
+D. In the temperature setting, which made the model state the cached numbers with too much confidence
 [THINK]
 The answer is B. The model did its job with the data it received. The fix is in the data layer.
 

@@ -82,6 +82,7 @@ with sync_playwright() as p:
     # button test page: capture media-session handlers, press "next" three times -> "Answer 3"
     bp = b.new_page(viewport={'width': 390, 'height': 844}); berr = []
     bp.on('pageerror', lambda e: berr.append(str(e)))
+    bp.add_init_script("window.DRILL_FIXED_ORDER = true;")
     bp.add_init_script("""window.__h = {};
       if (navigator.mediaSession) { const o = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
         navigator.mediaSession.setActionHandler = (a, f) => { window.__h[a] = f; try { o(a, f); } catch (e) { throw e; } }; }

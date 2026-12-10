@@ -23,10 +23,10 @@ The answer is C. A refusal is a normal response, not an error, and its content m
 Question 3.
 Topic: cd-apps
 An agent using the server-side web search tool returns a response with stop reason pause turn. What should the application do?
-A. Treat the response as final
+A. Treat the response as final, since pause turn means the model has decided it has enough search results to answer
 B. Start a new conversation without the search tool, passing the partial answer as context
 C. Send the assistant content back unchanged, with the same tools, so the server-side search loop can continue
-D. Add a tool result block for each search
+D. Add a tool result block for each search in a new user message, as with client tools, and then resend the request
 [THINK]
 The answer is C. Pause turn means the server tool loop hit its iteration limit. Server tools don't need client tool results.
 
@@ -54,10 +54,10 @@ The answer is A. Fragments aren't valid JSON alone. Accumulate, then parse when 
 Question 6.
 Topic: cd-apps
 A streaming response returned HTTP two hundred, but the user saw nothing after a few sentences. Logs show an error event of type overloaded in the middle of the stream. What does this tell the team?
-A. The API key is invalid
+A. The API key became invalid during the stream, which closes the connection without sending any further events
 B. Errors can occur mid-stream after the two hundred status, so the client must handle error events in the stream and recover
 C. The model refused the request partway through the answer
-D. The request exceeded the byte size limit, which is only checked once streaming has started
+D. The request exceeded the byte size limit, which is only checked once streaming has started, so the stream is cut without an error event
 [THINK]
 The answer is B. Mid-stream errors arrive as error events, not status codes. Handle them, and resume from the partial text if appropriate.
 
@@ -84,8 +84,8 @@ The answer is C. Workspaces isolate keys and limits, so one environment can't ex
 Question 9.
 Topic: cd-apps
 A team sends five product images in one request and asks Claude to compare them. Answers sometimes mix up which product is which. What helps most?
-A. Put the question before the images
-B. Convert the images to one collage
+A. Put the question before the images, so that the model knows what to look for while it reads each one in turn
+B. Convert the images into a single collage, so that the model sees all five products side by side in one picture
 C. Lower the image resolution drastically, so all five fit in less context
 D. Label each image, image one, image two, and so on, and refer to those labels in the question
 [THINK]
@@ -146,10 +146,10 @@ The answers are B and C. Tools come first in the prefix, so any change to tool d
 Question 15.
 Topic: cd-model
 Usage for a request shows cache creation input tokens and cache read input tokens both at zero, even though cache control is set. What's the most likely cause?
-A. The model doesn't support caching
+A. The model doesn't support prompt caching, so the cache control marker is ignored without returning an error
 C. The breakpoint is on the system prompt, and system prompts can't be cached on their own
 B. The cached prefix is shorter than the minimum cacheable length, so it's silently not cached at all
-D. The cache was read successfully
+D. The cache was read successfully, and the read tokens are reported only in the next request's usage figures
 [THINK]
 The answer is C. Prefixes below the minimum length are silently not cached, without an error.
 
@@ -188,8 +188,8 @@ Question 19.
 Topic: cd-model
 Anthropic releases a new model version. What's the safest way to adopt it?
 A. Switch immediately, since a newer version is better on every benchmark it was tested on
-D. Switch only the system prompt
-C. Wait until the old model is retired
+D. Switch the model in a test environment for a week, and switch production if no users complain during that time
+C. Wait until the old model is retired, since running the current version is always the lowest-risk choice for production
 B. Run the regression evaluation on the new model, compare quality, latency and cost, adjust the prompts if needed, then switch
 [THINK]
 The answer is D. Newer models may follow instructions differently. The evaluation suite is the gate.
@@ -248,9 +248,9 @@ The answer is C. Clearing changes the prefix and invalidates the cache, so clear
 Question 25.
 Topic: cd-prompt
 Users ask a policy assistant about topics the policies don't cover, and it answers confidently anyway. What's the best fix?
-A. Raise the temperature
+A. Raise the temperature, so that the assistant gives more cautious, varied answers when it is unsure of a topic
 B. Instruct it to answer only from the policies, with a predefined not-found response when they don't cover the question, and test that response
-C. Use a larger model
+C. Use a larger model, which has more general knowledge and so is more often right when the policies don't cover a topic the user asks about
 D. Remove the policies from the prompt, and let the model answer from its general knowledge of such policies
 [THINK]
 The answer is B. Explicit permission and a defined way to say "not covered" prevent confident guessing.

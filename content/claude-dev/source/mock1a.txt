@@ -34,9 +34,9 @@ The answers are A and C. A moving alias and untracked prompt edits are both sour
 Question 4.
 Topic: cd-apps
 After Claude requests two tools in one response, the application sends a user message containing a text block that says "Here are the results", followed by two tool result blocks. The API returns a four hundred error. What's the fix?
-A. Send each tool result in its own separate user message, keeping the explanatory text in the first
-B. Set tool choice to none for the follow-up request
-C. Mark both tool results with is error set to true
+A. Send each tool result in its own separate user message, keeping the explanatory text in the first message of the sequence
+B. Set tool choice to none for the follow-up request, so that Claude can't request the same tools again
+C. Mark both tool results with is error set to true, so that Claude knows the text explains a problem
 D. Put the tool result blocks first in that user message, with no text before them, each with its matching tool use I D
 [THINK]
 The answer is D. Tool results must come first in the user message that follows the tool use, all together. Separate messages or error flags don't fix the ordering problem.
@@ -85,9 +85,9 @@ Question 9.
 Topic: cd-apps
 A batch of ten thousand requests finishes. The team reads the results file and writes each result to the database row at the same position as the request. Some rows now contain the wrong summaries. Why?
 A. Batch results aren't guaranteed to come back in request order, so each result must be matched to its request by custom I D
-B. Batches use a different, cheaper model than real-time requests, which produces different summaries
-C. Results expire after one hour
-D. The batch should have used streaming
+B. Batches use a different, cheaper model than real-time requests, which produces different summaries for the same documents
+C. Results expire after one hour, so the later ones in the file were replaced by results from a retry run
+D. The batch should have used streaming, because non-streamed batch results are written in completion order
 [THINK]
 The answer is A. Each request carries a custom I D, and results must be matched with it, not by position.
 
@@ -136,8 +136,8 @@ The answers are B and E. The evaluation justifies the cheaper model, and caching
 Question 14.
 Topic: cd-model
 A thinking model writing long reports frequently stops with the max tokens stop reason, even though the visible text is short. Why?
-A. The system prompt is too long
-D. The model doesn't support long reports
+A. The system prompt is too long, and its tokens are subtracted from max tokens before generation starts
+D. The model doesn't support reports this long, and needs a larger model with a bigger output limit
 C. Max tokens applies to the input as well, and the report prompts are long
 B. Thinking tokens count toward max tokens on this model, even when the thinking isn't returned or displayed
 [THINK]
@@ -196,9 +196,9 @@ The answer is A. An effort sweep on your own evaluations finds the lowest level 
 Question 20.
 Topic: cd-prompt
 A support bot must answer only from a forty thousand token policy manual. The rule "answer only from the manual" sits in the middle of the documents, and the bot sometimes answers from general knowledge. What should the team do?
-A. Lower the temperature to zero
-D. Switch to a model with a larger context window, so the whole manual gets more attention
-C. Add twenty examples of correct answers
+A. Lower the temperature to zero, and repeat the rule twice at the very start of the system prompt
+D. Switch to a model with a larger context window, so the whole forty thousand token manual gets more attention from the model
+C. Add twenty examples of correct answers before the manual, so the rule is shown rather than only stated
 B. Put the rule in the system prompt, place the manual first, and restate the rule right next to the question at the end
 [THINK]
 The answer is D. Instructions buried mid-context get weak attention. Documents first, instructions and question last.
@@ -258,9 +258,9 @@ The answer is B. Current models follow instructions literally. Ask for the actio
 Question 26.
 Topic: cd-tools
 An agent misuses a tool described only as "Looks up an order". It sometimes passes customer emails or invoice numbers. What's the most effective fix?
-A. Rename the tool to get order
-B. Remove the tool, and let the agent ask the user to look up the order manually instead
-C. Add a retry loop that tries different inputs
+A. Rename the tool to get order by number, and add a retry that tries the customer number if the order number fails
+B. Remove the tool, and let the agent ask the user to look up the order manually and paste the details into the conversation instead
+C. Add a retry loop that tries the other kinds of identifier in turn, until one of them returns an order successfully
 D. Describe exactly which identifier the tool expects, with its format and an example, and return a structured error naming the expected format
 [THINK]
 The answer is D. Detailed descriptions are the main factor in correct tool use, and a clear error lets the model recover.

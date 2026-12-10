@@ -4,6 +4,7 @@ qs = [q for q in json.load(open('content/togaf-foundation/questions.json')) if q
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844})
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("window.DRILL_FIXED_ORDER = true;")
     pg.add_init_script("""HTMLMediaElement.prototype.play=function(){setTimeout(()=>this.onended&&this.onended(),30);return Promise.resolve()};
       HTMLMediaElement.prototype.pause=function(){}; delete window.SpeechRecognition; delete window.webkitSpeechRecognition;""")
     pg.goto('file://'+__import__('os').path.abspath('public/drill.html'))
