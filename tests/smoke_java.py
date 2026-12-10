@@ -17,6 +17,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("window.DRILL_FIXED_ORDER = true;")
     pg.add_init_script("""HTMLMediaElement.prototype.play=function(){return Promise.resolve()};HTMLMediaElement.prototype.pause=function(){};
       if (!localStorage.getItem('drill-mode')) localStorage.setItem('drill-mode', 'buttons');""")
     pg.goto('file://' + os.path.abspath('public/java/drill.html'))

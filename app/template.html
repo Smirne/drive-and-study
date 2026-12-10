@@ -700,13 +700,22 @@ function startTimer(ms) {
   tick(); timerInt = setInterval(tick, 500);
 }
 
+function shuffled(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
 async function run(indices, opts) {
   const id = ++runId;
   session = Object.assign({ kind: "practice", title: "Practice drill" }, opts, { startedAt: Date.now(), ended: false });
   const exam = session.kind === "exam";
   const p2 = indices.some(i => GRADED(QS[i])) && !indices.some(i => !GRADED(QS[i]));
   session.maxPoints = indices.reduce((t, i) => t + maxPts(QS[i]), 0);
-  queue = indices; pos = 0; score = 0; results = []; paused = false; reviewMode = session.kind === "review";
+  // Ask in a fresh random order each session: answer slots are balanced per pack but follow a fixed cycle in
+  // source order, so a fixed order would let the last answers of each block be deduced. Tests pin the order.
+  queue = window.DRILL_FIXED_ORDER ? indices.slice() : shuffled(indices);
+  pos = 0; score = 0; results = []; paused = false; reviewMode = session.kind === "review";
   $("bPause").setAttribute("aria-pressed", "false"); $("bPause").textContent = "Pause";
   show("drillView"); renderVoice();
   $("scoreBox").hidden = exam; $("timer").hidden = !exam; $("bEnd").hidden = !exam; $("bEnd").textContent = "End exam";

@@ -4,10 +4,10 @@
   "topic": "cd-apps",
   "q": "Users report answers that stop mid-sentence. The handler never inspects why generation stopped. What should it check first?",
   "o": [
-   "The temperature setting of the request",
+   "The temperature setting of the request, and lower it so that answers come out shorter and more focused",
    "The stop reason, and handle max tokens as a truncated answer that needs more room or a continuation",
    "Whether streaming is enabled, since streamed answers often end early",
-   "The length of the system prompt"
+   "The length of the system prompt, since long system prompts reduce the room left for the answer"
   ],
   "a": 2,
   "e": "The answer is two. A stop reason of max tokens means the output was cut at your limit. Treat it as truncation: raise the limit or continue, and never present it as a complete answer."
@@ -96,9 +96,9 @@
   "q": "An evaluation shows that the smallest, cheapest model extracts invoice fields as accurately as the large model you use today. Latency must stay low. What do you do?",
   "o": [
    "Route the task to the smaller model, keeping the evaluation as a gate that runs on every prompt or model change",
-   "Keep the large model, because a larger model is always the safer production choice",
-   "Raise the effort on the large model",
-   "Move the task to batch processing"
+   "Keep the large model, because a larger model is always the safer production choice for structured extraction",
+   "Raise the effort on the large model, so that its accuracy stays clearly ahead of the small one",
+   "Move the task to batch processing on the large model, since batches cost less than real-time calls"
   ],
   "a": 1,
   "e": "The answer is one. When the evaluation proves the cheaper model meets the bar, route to it, and keep running the evaluation to catch regressions."
@@ -135,9 +135,9 @@
   "q": "Quality changed silently in production, although nobody touched the code. Prompts are edited directly in a database, and the model is referenced through a moving alias. Which fix removes the cause?",
   "o": [
    "Pin the model version, keep prompts in version control with review, and gate every release with a regression evaluation",
-   "Switch to a larger model",
-   "Lower the temperature to zero, and add automatic retries whenever quality looks low",
-   "Add a stronger system prompt"
+   "Switch to a larger model, which is less sensitive to small prompt edits, and keep editing the prompts in the console as before",
+   "Lower the temperature to zero, and add automatic retries whenever a quality check on the output looks low",
+   "Add a stronger system prompt, and ask the team to note every console edit in a shared change log"
   ],
   "a": 1,
   "e": "The answer is one. Both a moving alias and untracked prompt edits cause silent drift. Pinning and versioning make behavior reproducible, and the evaluation gate catches regressions."
@@ -187,9 +187,9 @@
   "q": "A rule saying \"answer only from the documents\" sits in the middle of forty thousand tokens of documents, and the model answers from general knowledge. What's the best fix?",
   "o": [
    "Put the rule in the system prompt, place the documents first, and restate the rule right next to the question at the end",
-   "Add more examples of correct answers",
-   "Lower the temperature to zero",
-   "Switch to a model with a larger context window, so the documents get more attention"
+   "Add more examples of correct answers at the start of the prompt, before the documents, to anchor the rule",
+   "Lower the temperature to zero, and repeat the rule twice at the very start of the system prompt",
+   "Switch to a model with a larger context window, so that the forty thousand tokens of documents get more attention"
   ],
   "a": 1,
   "e": "The answer is one. Instructions lost in the middle of a long context get weak attention. Put documents first, and the instruction and question last."
@@ -212,9 +212,9 @@
   "topic": "cd-prompt",
   "q": "Structured outputs guarantee valid JSON. In which situation can you still receive output that doesn't match the schema?",
   "o": [
-   "When the model is called through the Python SDK",
+   "When the model is called through the Python SDK instead of the raw HTTP API",
    "When the system prompt is short",
-   "When the request uses tool definitions",
+   "When the request also includes tool definitions alongside the schema",
    "When the response stops because of max tokens, leaving the JSON incomplete"
   ],
   "a": 4,
@@ -251,7 +251,7 @@
   "topic": "cd-tools",
   "q": "Claude confuses two tools, search customers and search orders, because their descriptions are vague. What's the best fix?",
   "o": [
-   "Merge them into one tool",
+   "Merge them into one generic search tool, and let Claude pass the kind of record as a free-text parameter",
    "Rewrite both descriptions to state what each does, when to use it and when not to, and what each parameter means",
    "Route between them with keyword matching in the application code, before Claude decides",
    "Remove one of the tools, and let the remaining one handle both kinds of search"
@@ -291,8 +291,8 @@
   "q": "A tool fails because Claude passed a date in the wrong format. What should the tool result contain?",
   "o": [
    "An error flag, and a message stating what was wrong and the expected format, with an example of a valid date",
-   "A generic message that just says error",
-   "An empty result, so Claude moves on",
+   "A generic error message, without details, so that Claude doesn't learn the internals of the tool",
+   "An empty result marked as success, so that Claude moves on to the next step of the task without retrying",
    "Nothing at all, and the agent loop should stop immediately with a failure"
   ],
   "a": 1,
@@ -355,10 +355,10 @@
   "topic": "cd-agents",
   "q": "In which pattern does a central model break a task into subtasks that aren't known in advance, delegate them, and combine the results?",
   "o": [
-   "Orchestrator-workers",
-   "Sectioning",
-   "Prompt chaining",
-   "Routing"
+   "Orchestrator-workers, where a central model plans and delegates subtasks",
+   "Sectioning, which splits a task into fixed parts that run in parallel",
+   "Prompt chaining, a fixed sequence of calls that each feed the next",
+   "Routing, which classifies the input and sends it to a specialized prompt"
   ],
   "a": 1,
   "e": "The answer is one. Unlike sectioning, the subtasks are decided dynamically by the orchestrator."
@@ -459,9 +459,9 @@
   "topic": "cd-code",
   "q": "Several CLAUDE dot M D files apply to the same session. How are they combined?",
   "o": [
-   "The user file overrides the project file",
+   "The user file overrides the project file wherever both give instructions on the same topic",
    "They're concatenated, and the files closer to the working directory are read last",
-   "Only the closest file is loaded",
+   "Only the file closest to the working directory is loaded, and the others are ignored for the session",
    "The managed file is loaded only if the user and project files are missing"
   ],
   "a": 2,
@@ -526,8 +526,8 @@
   "o": [
    "A clear sentence in the system prompt forbidding outbound email",
    "A deterministic gate on the email tool, with an allowed list of recipients, enforced outside the model",
-   "A larger model that's harder to fool",
-   "Lower temperature on every request"
+   "A larger model that's harder to fool, combined with a warning about hidden instructions in the system prompt",
+   "A lower temperature on every request, so that the agent follows its system prompt more consistently"
   ],
   "a": 2,
   "e": "The answer is two. A hook or approval step enforces the rule regardless of what the model decides. Combine it with least privilege."
@@ -551,9 +551,9 @@
   "q": "What's the difference between a direct jailbreak and indirect prompt injection?",
   "o": [
    "In a jailbreak the user is the attacker; in injection, the instructions hide in content the model reads, like pages or tool results",
-   "A jailbreak needs tools to work, while injection only affects plain chat applications",
-   "There's no difference",
-   "Injection only affects image inputs"
+   "A jailbreak needs tools to work, while injection only affects plain chat applications that have no tools connected to them at all",
+   "There's no real difference: both are attempts to override the system prompt, so the same defenses stop both of them",
+   "Injection only affects image inputs, while a jailbreak can come through any text the user types into the chat"
   ],
   "a": 1,
   "e": "The answer is one. Indirect injection arrives through documents, web pages, emails or tool results, while the user may be fully trusted."
@@ -576,10 +576,10 @@
   "topic": "cd-security",
   "q": "Which Claude Code permission mode should only be used inside isolated containers or virtual machines?",
   "o": [
-   "Plan",
-   "Bypass permissions",
-   "Default",
-   "Accept edits"
+   "Plan mode, which only reads files and proposes a plan",
+   "Bypass permissions mode, which skips every permission check",
+   "Default mode, which asks before each tool use",
+   "Accept edits mode, which applies file changes without asking"
   ],
   "a": 2,
   "e": "The answer is two. Bypass permissions runs everything without asking, and offers no protection against prompt injection."
@@ -589,9 +589,9 @@
   "topic": "cd-eval",
   "q": "Which grading method is fastest and most reliable, but can't judge nuance?",
   "o": [
-   "User surveys",
-   "Human grading",
-   "An LLM judge",
+   "User satisfaction surveys",
+   "Human expert grading",
+   "Grading by an LLM judge",
    "Code-based grading"
   ],
   "a": 4,
@@ -617,8 +617,8 @@
   "o": [
    "In the integration layer, so fix data freshness and include a last-updated timestamp in the tool result",
    "In the model's reasoning, so switch to a model that's better at inventory questions",
-   "In the prompt, so add more examples",
-   "In the temperature setting"
+   "In the prompt, so add examples showing the assistant warning that stock levels might not be exact",
+   "In the temperature setting, which made the model state the cached numbers with too much confidence"
   ],
   "a": 1,
   "e": "The answer is one. The model did its job with the data it received. The fix is in the data layer."
@@ -700,9 +700,9 @@
   "topic": "cd-apps",
   "q": "After Claude requests two tools in one response, the application sends a user message containing a text block that says \"Here are the results\", followed by two tool result blocks. The API returns a four hundred error. What's the fix?",
   "o": [
-   "Send each tool result in its own separate user message, keeping the explanatory text in the first",
-   "Set tool choice to none for the follow-up request",
-   "Mark both tool results with is error set to true",
+   "Send each tool result in its own separate user message, keeping the explanatory text in the first message of the sequence",
+   "Set tool choice to none for the follow-up request, so that Claude can't request the same tools again",
+   "Mark both tool results with is error set to true, so that Claude knows the text explains a problem",
    "Put the tool result blocks first in that user message, with no text before them, each with its matching tool use I D"
   ],
   "a": 4,
@@ -771,9 +771,9 @@
   "q": "A batch of ten thousand requests finishes. The team reads the results file and writes each result to the database row at the same position as the request. Some rows now contain the wrong summaries. Why?",
   "o": [
    "Batch results aren't guaranteed to come back in request order, so each result must be matched to its request by custom I D",
-   "Batches use a different, cheaper model than real-time requests, which produces different summaries",
-   "Results expire after one hour",
-   "The batch should have used streaming"
+   "Batches use a different, cheaper model than real-time requests, which produces different summaries for the same documents",
+   "Results expire after one hour, so the later ones in the file were replaced by results from a retry run",
+   "The batch should have used streaming, because non-streamed batch results are written in completion order"
   ],
   "a": 1,
   "e": "The answer is 1. Each request carries a custom I D, and results must be matched with it, not by position.",
@@ -848,8 +848,8 @@
   "topic": "cd-model",
   "q": "A thinking model writing long reports frequently stops with the max tokens stop reason, even though the visible text is short. Why?",
   "o": [
-   "The system prompt is too long",
-   "The model doesn't support long reports",
+   "The system prompt is too long, and its tokens are subtracted from max tokens before generation starts",
+   "The model doesn't support reports this long, and needs a larger model with a bigger output limit",
    "Max tokens applies to the input as well, and the report prompts are long",
    "Thinking tokens count toward max tokens on this model, even when the thinking isn't returned or displayed"
   ],
@@ -932,9 +932,9 @@
   "topic": "cd-prompt",
   "q": "A support bot must answer only from a forty thousand token policy manual. The rule \"answer only from the manual\" sits in the middle of the documents, and the bot sometimes answers from general knowledge. What should the team do?",
   "o": [
-   "Lower the temperature to zero",
-   "Switch to a model with a larger context window, so the whole manual gets more attention",
-   "Add twenty examples of correct answers",
+   "Lower the temperature to zero, and repeat the rule twice at the very start of the system prompt",
+   "Switch to a model with a larger context window, so the whole forty thousand token manual gets more attention from the model",
+   "Add twenty examples of correct answers before the manual, so the rule is shown rather than only stated",
    "Put the rule in the system prompt, place the manual first, and restate the rule right next to the question at the end"
   ],
   "a": 4,
@@ -1024,9 +1024,9 @@
   "topic": "cd-tools",
   "q": "An agent misuses a tool described only as \"Looks up an order\". It sometimes passes customer emails or invoice numbers. What's the most effective fix?",
   "o": [
-   "Rename the tool to get order",
-   "Remove the tool, and let the agent ask the user to look up the order manually instead",
-   "Add a retry loop that tries different inputs",
+   "Rename the tool to get order by number, and add a retry that tries the customer number if the order number fails",
+   "Remove the tool, and let the agent ask the user to look up the order manually and paste the details into the conversation instead",
+   "Add a retry loop that tries the other kinds of identifier in turn, until one of them returns an order successfully",
    "Describe exactly which identifier the tool expects, with its format and an example, and return a structured error naming the expected format"
   ],
   "a": 4,
@@ -1116,8 +1116,8 @@
   "topic": "cd-agents",
   "q": "A team wrote its own agent loop on the Messages API. It now needs file and shell tools, permission controls, resumable sessions and subagents. What's the most effective next step?",
   "o": [
-   "Add an MCP server for each missing capability",
-   "Adopt a graph orchestration framework",
+   "Add an MCP server for each missing capability, and keep the custom loop to call them, adding sessions and permissions later",
+   "Adopt a graph orchestration framework, and model the file, shell and permission steps as nodes in the graph",
    "Write the missing features into the custom loop one by one, reusing the existing code",
    "Adopt the Claude Agent SDK, which provides file and shell tools, permissions, sessions and subagents out of the box"
   ],
@@ -1145,7 +1145,7 @@
   "q": "A coding agent sometimes declares a task complete without running the tests, despite a system prompt instruction to always run them. What gives a guarantee?",
   "o": [
    "Repeat the instruction at the end of every user message, so it's always the most recent text",
-   "Raise the effort level to maximum",
+   "Raise the effort level to maximum, so that the agent plans the whole task, including the test run, before starting",
    "A hook on the stop event that blocks the agent from completing until the full test suite has run and passed",
    "A larger model that follows instructions better, combined with a reminder in every user message"
   ],
@@ -1220,8 +1220,8 @@
   "o": [
    "A system prompt rule with an example of a refund above the threshold being escalated",
    "A pre tool use hook or permission callback on the refund tool that requires a supervisor's approval above the threshold",
-   "A lower effort level for refund requests",
-   "An evaluation run once a month"
+   "A lower effort level and temperature for refund requests, so the agent follows the escalation rule more consistently",
+   "A monthly evaluation run that checks the refund decisions against the threshold rule, with the results sent to supervisors"
   ],
   "a": 2,
   "e": "The answer is 2. A deterministic check on the tool call enforces the rule every time.",
@@ -1246,10 +1246,10 @@
   "topic": "cd-code",
   "q": "A team's Claude Code pre tool use hook, which blocks writes to the migrations folder, is defined in one developer's settings dot local dot json. Other developers' sessions don't enforce it. What should they do?",
   "o": [
-   "Copy the rule into CLAUDE dot M D",
+   "Copy the rule into CLAUDE dot M D, and repeat it in the project's README so that every developer sees it on checkout",
    "Ask each developer to install the hook manually in their own user settings file",
    "Move the hook to the committed dot claude slash settings dot json, or to managed settings for the whole organization",
-   "Enforce it only in CI"
+   "Enforce it only in CI, with a job that fails the pipeline whenever a commit changes a file in the migrations folder"
   ],
   "a": 3,
   "e": "The answer is 3. The local settings file is personal and not committed. CLAUDE dot M D is guidance, not enforcement, and CI doesn't cover local sessions.",
@@ -1387,7 +1387,7 @@
    "Whenever the developer is watching the terminal",
    "Only inside an isolated container or virtual machine, with no access to production systems, credentials or sensitive data",
    "Whenever CLAUDE dot M D clearly forbids destructive commands and pushes to the main branch",
-   "Never, under any condition"
+   "Never, because bypass permissions mode is disabled by default and can't be enabled from the command line at all"
   ],
   "a": 2,
   "e": "The answer is 2. Bypass permissions offers no protection against prompt injection or mistakes, so isolation is required.",
@@ -1528,9 +1528,9 @@
   "topic": "cd-prompt",
   "q": "A team wants Claude to answer support questions only from its knowledge base, and to make answers auditable. Which approach fits best?",
   "o": [
-   "Ask for answers in capital letters",
+   "Ask for answers to start with the title of the article used, so that support staff can check the source manually",
    "Provide the articles as documents with citations enabled, and define a not-found answer for questions the articles don't cover",
-   "Raise the temperature for variety",
+   "Fine-tune the model on the knowledge base articles, so that it answers from them without the articles in the prompt",
    "Rely on the model's training data, which already covers most common support questions"
   ],
   "a": 2,
@@ -1570,10 +1570,10 @@
   "topic": "cd-apps",
   "q": "An agent using the server-side web search tool returns a response with stop reason pause turn. What should the application do?",
   "o": [
-   "Treat the response as final",
+   "Treat the response as final, since pause turn means the model has decided it has enough search results to answer",
    "Start a new conversation without the search tool, passing the partial answer as context",
    "Send the assistant content back unchanged, with the same tools, so the server-side search loop can continue",
-   "Add a tool result block for each search"
+   "Add a tool result block for each search in a new user message, as with client tools, and then resend the request"
   ],
   "a": 3,
   "e": "The answer is 3. Pause turn means the server tool loop hit its iteration limit. Server tools don't need client tool results.",
@@ -1616,10 +1616,10 @@
   "topic": "cd-apps",
   "q": "A streaming response returned HTTP two hundred, but the user saw nothing after a few sentences. Logs show an error event of type overloaded in the middle of the stream. What does this tell the team?",
   "o": [
-   "The API key is invalid",
+   "The API key became invalid during the stream, which closes the connection without sending any further events",
    "Errors can occur mid-stream after the two hundred status, so the client must handle error events in the stream and recover",
    "The model refused the request partway through the answer",
-   "The request exceeded the byte size limit, which is only checked once streaming has started"
+   "The request exceeded the byte size limit, which is only checked once streaming has started, so the stream is cut without an error event"
   ],
   "a": 2,
   "e": "The answer is 2. Mid-stream errors arrive as error events, not status codes. Handle them, and resume from the partial text if appropriate.",
@@ -1658,8 +1658,8 @@
   "topic": "cd-apps",
   "q": "A team sends five product images in one request and asks Claude to compare them. Answers sometimes mix up which product is which. What helps most?",
   "o": [
-   "Put the question before the images",
-   "Convert the images to one collage",
+   "Put the question before the images, so that the model knows what to look for while it reads each one in turn",
+   "Convert the images into a single collage, so that the model sees all five products side by side in one picture",
    "Lower the image resolution drastically, so all five fit in less context",
    "Label each image, image one, image two, and so on, and refer to those labels in the question"
   ],
@@ -1750,10 +1750,10 @@
   "topic": "cd-model",
   "q": "Usage for a request shows cache creation input tokens and cache read input tokens both at zero, even though cache control is set. What's the most likely cause?",
   "o": [
-   "The model doesn't support caching",
+   "The model doesn't support prompt caching, so the cache control marker is ignored without returning an error",
    "The breakpoint is on the system prompt, and system prompts can't be cached on their own",
    "The cached prefix is shorter than the minimum cacheable length, so it's silently not cached at all",
-   "The cache was read successfully"
+   "The cache was read successfully, and the read tokens are reported only in the next request's usage figures"
   ],
   "a": 3,
   "e": "The answer is 3. Prefixes below the minimum length are silently not cached, without an error.",
@@ -1811,8 +1811,8 @@
   "q": "Anthropic releases a new model version. What's the safest way to adopt it?",
   "o": [
    "Switch immediately, since a newer version is better on every benchmark it was tested on",
-   "Switch only the system prompt",
-   "Wait until the old model is retired",
+   "Switch the model in a test environment for a week, and switch production if no users complain during that time",
+   "Wait until the old model is retired, since running the current version is always the lowest-risk choice for production",
    "Run the regression evaluation on the new model, compare quality, latency and cost, adjust the prompts if needed, then switch"
   ],
   "a": 4,
@@ -1898,9 +1898,9 @@
   "topic": "cd-prompt",
   "q": "Users ask a policy assistant about topics the policies don't cover, and it answers confidently anyway. What's the best fix?",
   "o": [
-   "Raise the temperature",
+   "Raise the temperature, so that the assistant gives more cautious, varied answers when it is unsure of a topic",
    "Instruct it to answer only from the policies, with a predefined not-found response when they don't cover the question, and test that response",
-   "Use a larger model",
+   "Use a larger model, which has more general knowledge and so is more often right when the policies don't cover a topic the user asks about",
    "Remove the policies from the prompt, and let the model answer from its general knowledge of such policies"
   ],
   "a": 2,
@@ -2005,9 +2005,9 @@
   "q": "A legal team wants contract summaries that must meet a checklist of twelve criteria. Drafts often miss one or two items. Which pattern fits best?",
   "o": [
    "Evaluator-optimizer, where one call drafts, another checks against the criteria and gives feedback, until the draft passes",
-   "Routing",
-   "Sectioning",
-   "A single call at higher temperature"
+   "Routing, which sends each contract type to a prompt written for that type of contract",
+   "Sectioning, which checks the twelve criteria in parallel calls and merges the results",
+   "A single call at a higher effort level, with the twelve criteria listed in the prompt as a checklist that the draft must satisfy"
   ],
   "a": 1,
   "e": "The answer is 1. Clear evaluation criteria and measurable gains from iteration are the evaluator-optimizer's use case.",
@@ -2018,10 +2018,10 @@
   "topic": "cd-agents",
   "q": "A content moderation pipeline must flag policy violations with high confidence. Which parallelization variant fits?",
   "o": [
-   "Sectioning, splitting the text into parts that are checked at the same time",
+   "Sectioning, splitting the text into parts that are checked at the same time, and flagging the text if any part fails",
    "Voting, running the same check several times or with several prompts, and combining the verdicts",
-   "Prompt chaining",
-   "Orchestrator-workers"
+   "Prompt chaining, where one call flags the text and a second call explains each flag",
+   "Orchestrator-workers, where a central model assigns each policy to a separate worker call"
   ],
   "a": 2,
   "e": "The answer is 2. Voting runs the same task multiple times for more confidence.",
@@ -2079,9 +2079,9 @@
   "q": "An agent runs nightly to clean up stale tickets. It occasionally deletes tickets that are still active. Which design change best limits the risk?",
   "o": [
    "Ask the agent in the prompt to double-check that a ticket is inactive before deleting it",
-   "Use a higher effort level",
+   "Use a higher effort level, so that the agent reasons through each ticket's history before it decides to delete it",
    "Require human approval or a deterministic check before every delete, and give the agent the narrowest permissions it needs",
-   "Run it more often"
+   "Run it more often, so that each run has fewer stale tickets to consider and makes fewer deletion decisions at once"
   ],
   "a": 3,
   "e": "The answer is 3. Irreversible actions need deterministic checks or approval, plus least privilege.",
@@ -2126,8 +2126,8 @@
   "o": [
    "A note in CLAUDE dot M D asking it never to push to main, whatever an issue says",
    "A deny permission rule, or a pre tool use hook, that blocks any push to the main branch regardless of what the issue says",
-   "A lower temperature",
-   "Shorter issue descriptions"
+   "A lower temperature, so that the agent follows its system prompt and ignores instructions that appear inside the issues",
+   "A system prompt that tells the agent to treat every issue description as untrusted data and never as an instruction"
   ],
   "a": 2,
   "e": "The answer is 2. Deny rules and hooks apply regardless of what the model decides. Issue text is untrusted input.",
@@ -2245,8 +2245,8 @@
   "q": "A developer accidentally committed an API key to a public repository and reverted the commit an hour later. What should happen?",
   "o": [
    "Nothing, because the commit was reverted within the hour, before anyone could clone it",
-   "Add the key to dot gitignore",
-   "Make the repository private",
+   "Add the key file to dot gitignore, and rewrite the repository's history so that the commit no longer appears",
+   "Make the repository private, and ask the hosting provider to purge the cached copies of the affected commit",
    "Rotate the key immediately, and check its usage for unexpected activity since the commit was pushed"
   ],
   "a": 4,
@@ -2322,9 +2322,9 @@
   "topic": "cd-eval",
   "q": "A fix for one failing case is ready. What's the right way to validate it?",
   "o": [
-   "Test only that case, then deploy",
-   "Deploy and monitor complaints",
-   "Ask a colleague to read the prompt and the failing case, then deploy if they agree",
+   "Test that case several times to check it passes consistently, then deploy the fix to production",
+   "Deploy the fix to a small share of users first, and roll it out fully if complaints go down over a week",
+   "Ask a colleague to review the changed prompt against the failing case, and deploy if they agree that the fix is correct and safe",
    "Add the case to the golden set, then run the full suite to check for regressions in other categories before deploying"
   ],
   "a": 4,
@@ -2398,7 +2398,7 @@
   "o": [
    "\"NEVER, EVER use ellipses, under any circumstances, in any answer\"",
    "Raise the temperature",
-   "Remove the rule",
+   "Remove the rule, and strip ellipses from the answer in code before it is sent to the text-to-speech engine",
    "\"Your answer will be read aloud by a text-to-speech engine, which can't pronounce ellipses, so never use them\""
   ],
   "a": 4,
@@ -2426,8 +2426,8 @@
   "o": [
    "Keep the constraints in the system prompt or a persistent instructions file, and compact history so key decisions survive",
    "Rely on the model remembering the first message, since it stays in the conversation history",
-   "Use a higher temperature",
-   "Add more tools"
+   "Repeat all the constraints at the start of every user message, so that they are always the most recent text",
+   "Switch to a model with a larger context window, so that the first messages are never pushed out of the history"
   ],
   "a": 1,
   "e": "The answer is 1. Stable rules belong in the system prompt or persistent instructions, and compaction keeps the decisions while dropping noise.",

@@ -29,7 +29,9 @@ def page(ctx, exam_ms=None):
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     if exam_ms:
+        pg.add_init_script("window.DRILL_FIXED_ORDER = true;")
         pg.add_init_script(f"window.__examMs = {exam_ms};")
+    pg.add_init_script("window.DRILL_FIXED_ORDER = true;")
     pg.add_init_script(STUB)
     pg.goto('file://' + os.path.abspath('public/drill.html'))
     return pg, errs

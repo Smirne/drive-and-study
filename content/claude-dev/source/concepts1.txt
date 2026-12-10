@@ -3,10 +3,10 @@ Claude Developer concepts, set one. API mechanics, models and cost, prompts and 
 Question 1.
 Topic: cd-apps
 Users report answers that stop mid-sentence. The handler never inspects why generation stopped. What should it check first?
-A. The temperature setting of the request
+A. The temperature setting of the request, and lower it so that answers come out shorter and more focused
 B. The stop reason, and handle max tokens as a truncated answer that needs more room or a continuation
 C. Whether streaming is enabled, since streamed answers often end early
-D. The length of the system prompt
+D. The length of the system prompt, since long system prompts reduce the room left for the answer
 [THINK]
 The answer is B. A stop reason of max tokens means the output was cut at your limit. Treat it as truncation: raise the limit or continue, and never present it as a complete answer.
 
@@ -73,10 +73,10 @@ The answer is D. Anything shipped to users' devices can be extracted. The server
 Question 8.
 Topic: cd-model
 An evaluation shows that the smallest, cheapest model extracts invoice fields as accurately as the large model you use today. Latency must stay low. What do you do?
-A. Keep the large model, because a larger model is always the safer production choice
+A. Keep the large model, because a larger model is always the safer production choice for structured extraction
 B. Route the task to the smaller model, keeping the evaluation as a gate that runs on every prompt or model change
-C. Raise the effort on the large model
-D. Move the task to batch processing
+C. Raise the effort on the large model, so that its accuracy stays clearly ahead of the small one
+D. Move the task to batch processing on the large model, since batches cost less than real-time calls
 [THINK]
 The answer is B. When the evaluation proves the cheaper model meets the bar, route to it, and keep running the evaluation to catch regressions.
 
@@ -103,10 +103,10 @@ The answer is A. Low effort suits simple tasks and subagents. Higher levels add 
 Question 11.
 Topic: cd-model
 Quality changed silently in production, although nobody touched the code. Prompts are edited directly in a database, and the model is referenced through a moving alias. Which fix removes the cause?
-A. Lower the temperature to zero, and add automatic retries whenever quality looks low
-B. Switch to a larger model
+A. Lower the temperature to zero, and add automatic retries whenever a quality check on the output looks low
+B. Switch to a larger model, which is less sensitive to small prompt edits, and keep editing the prompts in the console as before
 C. Pin the model version, keep prompts in version control with review, and gate every release with a regression evaluation
-D. Add a stronger system prompt
+D. Add a stronger system prompt, and ask the team to note every console edit in a shared change log
 [THINK]
 The answer is C. Both a moving alias and untracked prompt edits cause silent drift. Pinning and versioning make behavior reproducible, and the evaluation gate catches regressions.
 
@@ -143,10 +143,10 @@ The answer is D. Tools come first, so changing a tool definition invalidates eve
 Question 15.
 Topic: cd-prompt
 A rule saying "answer only from the documents" sits in the middle of forty thousand tokens of documents, and the model answers from general knowledge. What's the best fix?
-A. Lower the temperature to zero
-B. Add more examples of correct answers
+A. Lower the temperature to zero, and repeat the rule twice at the very start of the system prompt
+B. Add more examples of correct answers at the start of the prompt, before the documents, to anchor the rule
 C. Put the rule in the system prompt, place the documents first, and restate the rule right next to the question at the end
-D. Switch to a model with a larger context window, so the documents get more attention
+D. Switch to a model with a larger context window, so that the forty thousand tokens of documents get more attention
 [THINK]
 The answer is C. Instructions lost in the middle of a long context get weak attention. Put documents first, and the instruction and question last.
 
@@ -165,8 +165,8 @@ Topic: cd-prompt
 Structured outputs guarantee valid JSON. In which situation can you still receive output that doesn't match the schema?
 A. When the response stops because of max tokens, leaving the JSON incomplete
 B. When the system prompt is short
-C. When the request uses tool definitions
-D. When the model is called through the Python SDK
+C. When the request also includes tool definitions alongside the schema
+D. When the model is called through the Python SDK instead of the raw HTTP API
 [THINK]
 The answer is A. A truncated response can be incomplete JSON, and refusals can break the schema too. Check the stop reason and validate before acting.
 
@@ -193,7 +193,7 @@ The answer is B. The noisy search results or logs stay in the subagent's context
 Question 20.
 Topic: cd-tools
 Claude confuses two tools, search customers and search orders, because their descriptions are vague. What's the best fix?
-A. Merge them into one tool
+A. Merge them into one generic search tool, and let Claude pass the kind of record as a free-text parameter
 B. Remove one of the tools, and let the remaining one handle both kinds of search
 C. Route between them with keyword matching in the application code, before Claude decides
 D. Rewrite both descriptions to state what each does, when to use it and when not to, and what each parameter means
@@ -223,8 +223,8 @@ The answer is B. Parallel tool results go together in the same user message, eac
 Question 23.
 Topic: cd-tools
 A tool fails because Claude passed a date in the wrong format. What should the tool result contain?
-A. An empty result, so Claude moves on
-B. A generic message that just says error
+A. An empty result marked as success, so that Claude moves on to the next step of the task without retrying
+B. A generic error message, without details, so that Claude doesn't learn the internals of the tool
 C. An error flag, and a message stating what was wrong and the expected format, with an example of a valid date
 D. Nothing at all, and the agent loop should stop immediately with a failure
 [THINK]

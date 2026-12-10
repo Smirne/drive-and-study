@@ -14,6 +14,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # a TOGAF result already saved on this device must not show up in the EventStorming page
+    pg.add_init_script("window.DRILL_FIXED_ORDER = true;")
     pg.add_init_script("""HTMLMediaElement.prototype.play=function(){return Promise.resolve()};HTMLMediaElement.prototype.pause=function(){};
       if (!localStorage.getItem('drill-history')) localStorage.setItem('drill-history', JSON.stringify([{attemptId:'t1', title:'Mock exam 1', score:30, total:40, date:'2026-11-01T10:00', items:[]}]));""")
     pg.goto('file://' + os.path.abspath('public/eventstorming/drill.html'))

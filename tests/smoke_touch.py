@@ -14,6 +14,7 @@ with sync_playwright() as p:
     errs, mp3 = [], []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('request', lambda r: r.url.endswith('.mp3') and mp3.append(r.url))
+    pg.add_init_script("window.DRILL_FIXED_ORDER = true;")
     pg.add_init_script("""window.__plays=0; HTMLMediaElement.prototype.play=function(){window.__plays++;return Promise.resolve()};
       HTMLMediaElement.prototype.pause=function(){};""")
     pg.goto('file://' + os.path.abspath('public/drill.html'))
